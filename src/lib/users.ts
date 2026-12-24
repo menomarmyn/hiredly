@@ -37,7 +37,7 @@ export async function consumeLoginCode(emailRaw: string, codeRaw: string): Promi
   const [row] = await rootDb().select().from(schema.authCodes)
     .where(and(eq(schema.authCodes.email, email), isNull(schema.authCodes.usedAt)))
     .orderBy(desc(schema.authCodes.createdAt)).limit(1);
-  if (!row || row.expiresAt < new Date()) return { ok: false, error: "Код устарел. Запросите новый." };
+  if (!row || row.expiresAt < new Date()) return { ok: false, error: "Код устарел или уже использован. Запросите новый." };
   if (row.attempts >= MAX_CODE_ATTEMPTS) return { ok: false, error: "Слишком много попыток. Запросите новый код." };
   if (!safeEqual(hashCode(email, code), row.codeHash)) {
     await rootDb().update(schema.authCodes).set({ attempts: row.attempts + 1 }).where(eq(schema.authCodes.id, row.id));

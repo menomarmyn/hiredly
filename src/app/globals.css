@@ -165,3 +165,27 @@ body { font-family: var(--font-sans); font-size: 15px; line-height: 1.5; -webkit
   .hl-logo { font-size: 22px; } .hl-logo svg { width: 32px; height: 32px; }
 }
 @media (prefers-reduced-motion: reduce) { .hl * { animation: none !important; } .hl-doodle path, .hl-arrow-a path, .hl-arrow-b path { stroke-dashoffset: 0; } }
+
+/* ---------- resume sheet (preview and PDF) ---------- */
+.cv-sheet { background: #fff; color: #16181a; font-family: var(--font-sans), system-ui, sans-serif; font-size: 10.5pt; line-height: 1.42; padding: 34px 38px; border-radius: 6px; box-shadow: 0 12px 40px -20px rgb(8 72 45 / .35); }
+.cv-sheet h1 { font-family: var(--font-display); font-size: 22pt; font-weight: 800; letter-spacing: -0.03em; line-height: 1.05; margin: 0; color: #08482D; }
+.cv-sheet .cvs-headline { margin: 4px 0 0; font-size: 12pt; font-weight: 600; }
+.cv-sheet .cvs-contacts { margin: 6px 0 0; display: flex; flex-wrap: wrap; gap: 2px 14px; color: #4b5250; font-size: 9.5pt; word-break: break-word; }
+.cv-sheet .cvs-sec { margin-top: 14px; }
+.cv-sheet h2 { font-size: 9.5pt; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; color: #08482D; border-bottom: 1.5px solid #dae7c7; padding-bottom: 3px; margin: 0 0 6px; }
+.cv-sheet p { margin: 0; white-space: pre-line; }
+.cv-sheet .cvs-entry + .cvs-entry { margin-top: 8px; }
+.cv-sheet .cvs-row { display: flex; justify-content: space-between; gap: 12px; }
+.cv-sheet .cvs-dates { white-space: nowrap; font-size: 9.5pt; }
+.cv-sheet .cvs-muted { color: #5b6260; }
+.cv-sheet ul { margin: 3px 0 0; padding-left: 16px; list-style: disc; }
+.cv-sheet li { margin: 1px 0; }
+.cv-sheet .cvs-entry, .cv-sheet li { break-inside: avoid; }
+.cv-print-root { display: none; }
+@media print {
+  @page { size: A4; margin: 14mm 15mm; }
+  html, body { background: #fff !important; }
+  body > :not(.cv-print-root) { display: none !important; }
+  .cv-print-root { display: block; }
+  .cv-print-root .cv-sheet { padding: 0; box-shadow: none; border-radius: 0; }
+}

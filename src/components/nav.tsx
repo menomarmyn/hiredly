@@ -2,14 +2,15 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import clsx from "clsx";
-import { Home, Briefcase, Inbox, ListChecks, User, Plug, Settings, Bell, MessageCircle } from "lucide-react";
+import { Home, Briefcase, Inbox, ListChecks, User, Plug, Settings, Bell, MessageCircle, FileText } from "lucide-react";
 
 const ITEMS = [
   { href: "/", label: "Главная", icon: Home, mobile: true },
   { href: "/vacancies", label: "Вакансии", icon: Briefcase, mobile: true },
+  { href: "/cv", label: "Резюме", icon: FileText, mobile: true },
   { href: "/chat", label: "Чат", icon: MessageCircle, mobile: true },
   { href: "/queue", label: "Отклики", icon: Inbox, mobile: true },
-  { href: "/tracker", label: "Трекер", icon: ListChecks, mobile: true },
+  { href: "/tracker", label: "Трекер", icon: ListChecks, mobile: false },
   { href: "/profile", label: "Профиль", icon: User, mobile: false },
   { href: "/sources", label: "Источники", icon: Plug, mobile: false },
   { href: "/activity", label: "События", icon: Bell, mobile: false },
@@ -21,7 +22,7 @@ export function Nav({ queueCount, unread }: { queueCount: number; unread: number
   const active = (h: string) => (h === "/" ? path === "/" : path.startsWith(h));
   const badge = (h: string) => (h === "/queue" ? queueCount : h === "/activity" ? unread : 0);
   const mobile = ITEMS.filter((i) => i.mobile);
-  const moreOn = ["/profile", "/sources", "/activity", "/settings"].some((p) => path.startsWith(p));
+  const moreOn = ["/profile", "/sources", "/activity", "/settings", "/tracker"].some((p) => path.startsWith(p));
   const idx = mobile.findIndex((i) => active(i.href) || (i.href === "/settings" && moreOn));
   return (
     <>

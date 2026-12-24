@@ -13,7 +13,6 @@
     "test:agent": "vitest run tests/agent.test.ts",
     "typecheck": "tsc --noEmit",
     "lint": "eslint",
-    "hash-password": "tsx scripts/hash-password.ts",
     "gen-keys": "tsx scripts/gen-keys.ts",
     "e2e": "node scripts/e2e.cjs",
     "bundle-worker": "node scripts/bundle-worker.mjs",

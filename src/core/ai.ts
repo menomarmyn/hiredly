@@ -1,6 +1,6 @@
 import Anthropic from "@anthropic-ai/sdk";
-import { and, gte, sql } from "drizzle-orm";
-import { db, schema } from "@/db";
+import { and, eq, gte, sql } from "drizzle-orm";
+import { db, rootDb, requireUserId, schema } from "@/db";
 import type { ScoreDetails } from "@/db/schema";
 
 /** USD per 1M tokens (input, output). Sources: platform.claude.com/docs/en/about-claude/pricing, developers.openai.com/api/docs/pricing */
@@ -52,6 +52,17 @@ export async function monthSpendUsd(): Promise<number> {
 
 export class AiUnavailable extends Error {}
 
+/**
+ * The user's monthly AI limit in USD: their own setting, but never above their plan's cap
+ * (AI_CAP_FREE_USD, default 0.5; AI_CAP_PRO_USD, default 5), so nobody can spend the app's key without limit.
+ */
+export async function userAiBudgetUsd(own: string | number | null | undefined): Promise<number> {
+  const [u] = await rootDb().select({ plan: schema.users.plan, planUntil: schema.users.planUntil }).from(schema.users).where(eq(schema.users.id, requireUserId()));
+  const pro = u?.plan === "pro" && (!u.planUntil || u.planUntil > new Date());
+  const cap = Number((pro ? process.env.AI_CAP_PRO_USD : process.env.AI_CAP_FREE_USD) ?? (pro ? 5 : 0.5));
+  return Math.min(Number(own ?? 3), Number.isFinite(cap) ? cap : 0.5);
+}
+
 let client: Anthropic | null = null;
 
 type CallResult = { text: string; inTok: number; outTok: number };
@@ -87,8 +98,8 @@ export async function callClaude(opts: { model: string; system: string; user: st
   if (!provider) throw new AiUnavailable("AI-ключ не задан");
   const [st] = await db.select().from(schema.settings).limit(1);
   if (st && !st.aiEnabled) throw new AiUnavailable("AI отключён в настройках");
-  const budget = Number(st?.aiMonthlyBudgetUsd ?? 3);
-  if ((await monthSpendUsd()) >= budget) throw new AiUnavailable(`Достигнут месячный бюджет AI ($${budget})`);
+  const budget = await userAiBudgetUsd(st?.aiMonthlyBudgetUsd);
+  if ((await monthSpendUsd()) >= budget) throw new AiUnavailable(`Достигнут месячный лимит AI ($${budget})`);
   let r: CallResult;
   if (provider === "anthropic") {
     client ??= new Anthropic();

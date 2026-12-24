@@ -25,9 +25,10 @@ export async function dbAiBlocked(): Promise<string | null> {
   if (!process.env.OPENAI_API_KEY) return "Чату нужен OPENAI_API_KEY — добавьте его в переменные окружения.";
   const [st] = await db.select().from(schema.settings).limit(1);
   if (st && !st.aiEnabled) return "AI отключён в настройках — включите его, чтобы пользоваться чатом.";
-  const budget = Number(st?.aiMonthlyBudgetUsd ?? 3);
+  const { userAiBudgetUsd } = await import("@/core/ai");
+  const budget = await userAiBudgetUsd(st?.aiMonthlyBudgetUsd);
   const start = new Date(); start.setUTCDate(1); start.setUTCHours(0, 0, 0, 0);
   const [r] = await db.select({ s: sql<string>`coalesce(sum(${schema.aiUsage.costUsd}),0)` }).from(schema.aiUsage).where(gte(schema.aiUsage.createdAt, start));
-  if (Number(r?.s ?? 0) >= budget) return `Достигнут месячный бюджет AI ($${budget}). Его можно поднять в настройках.`;
+  if (Number(r?.s ?? 0) >= budget) return `Достигнут месячный бюджет AI ($${budget}). `;
   return null;
 }

@@ -9,7 +9,7 @@ import { AutoApplyCard } from "@/components/auto-apply-card";
 import { headers } from "next/headers";
 import { extSubmittedToday } from "@/core/ext";
 import Link from "next/link";
-import { User, Plug, Bell, ChevronRight } from "lucide-react";
+import { User, Plug, Bell, ChevronRight, ListChecks } from "lucide-react";
 import { userPage, type SessionUser } from "@/lib/auth";
 
 const CATS: [string, string][] = [["match", "Подходящие вакансии"], ["approval", "Заявки на одобрение"], ["submitted", "Отправленные заявки"], ["reply", "Ответы работодателей"], ["interview", "Собеседования"], ["manual", "Нужно ручное действие"], ["integration", "Сбои интеграций"], ["error", "Критические ошибки"], ["reminder", "Напоминания"]];
@@ -26,9 +26,9 @@ async function SettingsPage(_props: unknown, user: SessionUser) {
   );
   return (
     <div className="space-y-4">
-      <PageHeader title="Настройки" note="под тебя" actions={<LogoutButton />} />
+      <PageHeader title="Настройки" note="под тебя" subtitle={<>Вы вошли как <b className="font-semibold text-ink">{user.email}</b></>} actions={<LogoutButton />} />
       <nav className="card overflow-hidden !p-0 md:hidden">
-        {[["/profile", "Профиль и резюме", User], ["/sources", "Источники вакансий", Plug], ["/activity", "События и аналитика", Bell]].map(([href, label, Icon]) => {
+        {[["/profile", "Профиль и резюме", User], ["/sources", "Источники вакансий", Plug], ["/tracker", "Трекер откликов", ListChecks], ["/activity", "События и аналитика", Bell]].map(([href, label, Icon]) => {
           const I = Icon as typeof User;
           return <Link key={href as string} href={href as string} className="flex items-center gap-3 border-b border-line px-4 py-3.5 text-[15px] font-medium last:border-0 active:bg-sunken"><span className="grid h-9 w-9 place-items-center rounded-full bg-mint text-forest"><I size={18} /></span>{label as string}<ChevronRight size={18} className="ml-auto text-muted" /></Link>;
         })}
