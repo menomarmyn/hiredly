@@ -4,7 +4,5 @@ import { Pool } from "pg";
 
 const pool = new Pool({ connectionString: process.env.DATABASE_URL });
 await migrate(drizzle(pool), { migrationsFolder: "./drizzle" });
-await pool.query("insert into profile (id) values (1) on conflict do nothing");
-await pool.query("insert into settings (id) values (1) on conflict do nothing");
 console.log("migrations applied");
 await pool.end();

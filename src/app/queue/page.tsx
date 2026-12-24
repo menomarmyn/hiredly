@@ -4,8 +4,9 @@ import { Zap } from "lucide-react";
 import { PageHeader, Empty } from "@/components/ui";
 import { QueueList } from "@/components/queue-list";
 import { loadQueueItems } from "@/core/queue-items";
+import { userPage } from "@/lib/auth";
 
-export default async function Queue({ searchParams }: { searchParams: Promise<{ app?: string }> }) {
+async function Queue({ searchParams }: { searchParams: Promise<{ app?: string }> }) {
   const { app } = await searchParams;
   const s = await getSettings();
   const items = await loadQueueItems();
@@ -20,3 +21,5 @@ export default async function Queue({ searchParams }: { searchParams: Promise<{ 
     </div>
   );
 }
+
+export default userPage(Queue);

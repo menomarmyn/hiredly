@@ -1,10 +1,11 @@
 import Link from "next/link";
 import { loadQueueItems } from "@/core/queue-items";
 import { BatchRunner } from "@/components/batch-runner";
+import { userPage } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
 
-export default async function BatchPage() {
+async function BatchPage() {
   const items = (await loadQueueItems()).filter((i) => i.coverLetter && i.openUrl);
   // Highest match first: the best vacancies get your freshest attention.
   items.sort((a, b) => (b.score ?? -1) - (a.score ?? -1));
@@ -15,3 +16,5 @@ export default async function BatchPage() {
     </div>
   );
 }
+
+export default userPage(BatchPage);

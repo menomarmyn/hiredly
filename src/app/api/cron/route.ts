@@ -1,6 +1,6 @@
 import { NextResponse, after } from "next/server";
 import { safeEqual } from "@/lib/crypto";
-import { runAgentOnce } from "@/core/agent-run";
+import { runAllUsers } from "@/core/agent-run";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 300;
@@ -15,14 +15,14 @@ async function handle(req: Request) {
   const force = url.searchParams.get("force") === "1";
   if (url.searchParams.get("wait") === "1") {
     try {
-      const r = await runAgentOnce({ trigger: "schedule", budgetMs: 240000, force });
-      return NextResponse.json({ ok: true, status: r.status, backlog: r.backlog ?? 0 });
+      const r = await runAllUsers({ budgetMs: 240000, force });
+      return NextResponse.json({ ok: true, ...r });
     } catch (e) {
       return NextResponse.json({ ok: false, error: (e as Error).message.slice(0, 200) }, { status: 500 });
     }
   }
   // Answer the scheduler immediately (it times out after ~30 s) and keep working after the response.
-  after(async () => { await runAgentOnce({ trigger: "schedule", budgetMs: 240000, force }).catch((e) => console.error("cron run failed", e)); });
+  after(async () => { await runAllUsers({ budgetMs: 240000, force }).catch((e) => console.error("cron run failed", e)); });
   return NextResponse.json({ ok: true, status: "started" }, { status: 202 });
 }
 export const GET = handle;

@@ -6,7 +6,7 @@ import "@fontsource-variable/inter-tight";
 import "@fontsource-variable/caveat";
 import "./globals.css";
 import { Nav } from "@/components/nav";
-import { db, schema } from "@/db";
+import { db, schema, withUser } from "@/db";
 import { SESSION_COOKIE, verifySessionToken } from "@/lib/session";
 import { SwRegister } from "@/components/sw-register";
 
@@ -24,12 +24,12 @@ export const maxDuration = 300;
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const authed = await verifySessionToken((await cookies()).get(SESSION_COOKIE)?.value);
   let queueCount = 0, unread = 0;
-  if (authed) {
+  if (authed) await withUser(authed, async () => {
     const [q] = await db.select({ n: sql<number>`count(*)::int` }).from(schema.applications)
       .where(and(eq(schema.applications.status, "awaiting_approval"), or(isNull(schema.applications.snoozedUntil), lte(schema.applications.snoozedUntil, new Date()))));
     const [u] = await db.select({ n: sql<number>`count(*)::int` }).from(schema.notifications).where(isNull(schema.notifications.readAt));
     queueCount = q.n; unread = u.n;
-  }
+  });
   return (
     <html lang="ru">
       <body>

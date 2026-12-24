@@ -1,5 +1,5 @@
 import { and, eq, gte, lt, sql } from "drizzle-orm";
-import { db, schema, getPool } from "@/db";
+import { db, schema, getPool, rootDb, requireUserId, withUser } from "@/db";
 import { logActivity } from "@/lib/log";
 import { aiConfigured } from "./ai";
 import { getSettings } from "./state";
@@ -53,7 +53,7 @@ export type RunResult = { status: "busy" | "not_due" | "searched"; summary?: unk
 export async function runAgentOnce(opts: { force?: boolean; trigger?: "schedule" | "manual"; budgetMs?: number } = {}): Promise<RunResult> {
   g.__deadline = opts.budgetMs ? Date.now() + opts.budgetMs : undefined;
   try {
-    const res = await withRunLock("agent", Math.ceil((opts.budgetMs ?? 900000) / 1000) + 60, async (): Promise<RunResult> => {
+    const res = await withRunLock(`agent:${requireUserId()}`, Math.ceil((opts.budgetMs ?? 900000) / 1000) + 60, async (): Promise<RunResult> => {
       await db.update(schema.searchRuns).set({ status: "interrupted", finishedAt: new Date() })
         .where(and(eq(schema.searchRuns.status, "running"), lt(schema.searchRuns.startedAt, new Date(Date.now() - 20 * 60000))));
       await archiveStaleVacancies().catch((e) => logActivity("archive", `Архивация не удалась: ${(e as Error).message}`, "warn"));
@@ -70,4 +70,27 @@ export async function runAgentOnce(opts: { force?: boolean; trigger?: "schedule"
   } finally {
     g.__deadline = undefined;
   }
+}
+
+/**
+ * Scheduled run for every account: each user's agent runs in their own data context, one after another,
+ * until the time budget is used up. Users whose search is not due return at once.
+ * Least recently active users go last, so active ones are served first when the budget is short.
+ */
+export async function runAllUsers(opts: { budgetMs: number; force?: boolean }): Promise<{ users: number; searched: number; skipped: number; failed: number }> {
+  const deadline = Date.now() + opts.budgetMs;
+  const users = await rootDb().select({ id: schema.users.id }).from(schema.users).orderBy(sql`${schema.users.lastLoginAt} desc nulls last`);
+  let searched = 0, skipped = 0, failed = 0;
+  for (const u of users) {
+    const left = deadline - Date.now();
+    if (left < 30000) { skipped++; continue; }
+    try {
+      const r = await withUser(u.id, () => runAgentOnce({ trigger: "schedule", budgetMs: left - 5000, force: opts.force }));
+      if (r.status === "searched") searched++;
+    } catch (e) {
+      failed++;
+      console.error(`agent run failed for user ${u.id.slice(0, 8)}`, (e as Error).message);
+    }
+  }
+  return { users: users.length, searched, skipped, failed };
 }

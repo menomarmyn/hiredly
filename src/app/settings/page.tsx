@@ -10,10 +10,11 @@ import { headers } from "next/headers";
 import { extSubmittedToday } from "@/core/ext";
 import Link from "next/link";
 import { User, Plug, Bell, ChevronRight } from "lucide-react";
+import { userPage, type SessionUser } from "@/lib/auth";
 
 const CATS: [string, string][] = [["match", "Подходящие вакансии"], ["approval", "Заявки на одобрение"], ["submitted", "Отправленные заявки"], ["reply", "Ответы работодателей"], ["interview", "Собеседования"], ["manual", "Нужно ручное действие"], ["integration", "Сбои интеграций"], ["error", "Критические ошибки"], ["reminder", "Напоминания"]];
 
-export default async function SettingsPage() {
+async function SettingsPage(_props: unknown, user: SessionUser) {
   const s = await getSettings();
   const spend = await monthSpendUsd();
   const h = await headers();
@@ -32,7 +33,7 @@ export default async function SettingsPage() {
           return <Link key={href as string} href={href as string} className="flex items-center gap-3 border-b border-line px-4 py-3.5 text-[15px] font-medium last:border-0 active:bg-sunken"><span className="grid h-9 w-9 place-items-center rounded-full bg-mint text-forest"><I size={18} /></span>{label as string}<ChevronRight size={18} className="ml-auto text-muted" /></Link>;
         })}
       </nav>
-      <AutoApplyCard s={s} extToday={extToday} desired={profile.desiredTitles} hasKey={!!s.extTokenHash} appUrl={appUrl} />
+      <AutoApplyCard s={s} extToday={extToday} desired={profile.desiredTitles} hasKey={!!user.extTokenHash} appUrl={appUrl} />
       <form action={saveSettings} className="space-y-4">
 
         <div className="card grid gap-3 sm:grid-cols-3">
@@ -61,3 +62,5 @@ export default async function SettingsPage() {
     </div>
   );
 }
+
+export default userPage(SettingsPage);

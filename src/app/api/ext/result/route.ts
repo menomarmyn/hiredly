@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { extAuth, extReport, EXT_OUTCOMES, EXT_SOURCES } from "@/core/ext";
+import { withUser } from "@/db";
+import { extUser, extReport, EXT_OUTCOMES, EXT_SOURCES } from "@/core/ext";
 
 export const dynamic = "force-dynamic";
 
@@ -13,10 +14,13 @@ const body = z.object({
 
 /** The extension reports what happened on the job site. */
 export async function POST(req: Request) {
-  if (!(await extAuth(req))) return NextResponse.json({ error: "Неверный ключ расширения" }, { status: 401 });
-  const parsed = body.safeParse(await req.json().catch(() => null));
-  if (!parsed.success) return NextResponse.json({ error: "Неверные данные", issues: parsed.error.issues.map((i) => i.message) }, { status: 400 });
-  const { applicationId, outcome, source, detail } = parsed.data;
-  const r = await extReport(applicationId, outcome, source, detail);
-  return r.ok ? NextResponse.json(r) : NextResponse.json({ error: "Заявка не найдена" }, { status: 404 });
+  const uid = await extUser(req);
+  if (!uid) return NextResponse.json({ error: "Неверный ключ расширения" }, { status: 401 });
+  return withUser(uid, async () => {
+    const parsed = body.safeParse(await req.json().catch(() => null));
+    if (!parsed.success) return NextResponse.json({ error: "Неверные данные", issues: parsed.error.issues.map((i) => i.message) }, { status: 400 });
+    const { applicationId, outcome, source, detail } = parsed.data;
+    const r = await extReport(applicationId, outcome, source, detail);
+    return r.ok ? NextResponse.json(r) : NextResponse.json({ error: "Заявка не найдена" }, { status: 404 });
+  });
 }

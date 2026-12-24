@@ -6,8 +6,9 @@ import { markNotificationsRead } from "@/app/actions";
 import { ActionButton } from "@/components/action-button";
 import { PageHeader, fmtDate } from "@/components/ui";
 import { SOURCE_LABELS } from "@/sources/registry";
+import { userPage } from "@/lib/auth";
 
-export default async function Activity() {
+async function Activity() {
   const s = await getSettings();
   const [notes, log, runs, stats] = await Promise.all([
     db.select().from(schema.notifications).orderBy(desc(schema.notifications.id)).limit(50),
@@ -63,3 +64,5 @@ export default async function Activity() {
     </div>
   );
 }
+
+export default userPage(Activity);

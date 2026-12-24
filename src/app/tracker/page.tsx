@@ -8,8 +8,9 @@ import { PageHeader, Empty, ScoreBadge, fmtDate, plural } from "@/components/ui"
 import { StatusSelect } from "@/components/status-select";
 import { ActionButton } from "@/components/action-button";
 import { addReminder, completeReminder, logMessage } from "@/app/actions";
+import { userPage } from "@/lib/auth";
 
-export default async function Tracker({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
+async function Tracker({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const sp = await searchParams;
   const s = await getSettings();
   const A = schema.applications;
@@ -90,3 +91,5 @@ export default async function Tracker({ searchParams }: { searchParams: Promise<
     </div>
   );
 }
+
+export default userPage(Tracker);

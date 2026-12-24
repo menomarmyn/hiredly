@@ -6,7 +6,7 @@ process.env.JOB_MODE = "inline";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { migrate } from "drizzle-orm/node-postgres/migrator";
 import { getPool } from "@/db";
-import { runAgentOnce } from "@/core/agent-run";
+import { runAllUsers } from "@/core/agent-run";
 import { cleanDatabaseUrl } from "@/lib/dburl";
 
 
@@ -36,12 +36,11 @@ async function main() {
   }
   await migrate(drizzle(pool), { migrationsFolder: process.env.MIGRATIONS_DIR || "./drizzle" });
   console.log("Миграции применены");
-  await pool.query("insert into profile (id) values (1) on conflict do nothing");
-  await pool.query("insert into settings (id) values (1) on conflict do nothing");
 
   try {
-    const r = await runAgentOnce({ force: process.argv.includes("--force"), trigger: "schedule", budgetMs: 15 * 60000 });
-    console.log("Результат:", r.status === "busy" ? "уже идёт другой запуск" : r.status === "not_due" ? "поиск ещё не нужен" : "поиск выполнен", r.backlog ? `, AI-оценок из очереди: ${r.backlog}` : "");
+    const r = await runAllUsers({ force: process.argv.includes("--force"), budgetMs: 15 * 60000 });
+    console.log(`Пользователей: ${r.users}, поиск выполнен: ${r.searched}, не успели: ${r.skipped}, ошибок: ${r.failed}`);
+    if (r.failed) process.exitCode = 1;
   } catch (e) {
     console.error("ОШИБКА во время работы агента:", (e as Error).stack ?? e);
     process.exitCode = 1;

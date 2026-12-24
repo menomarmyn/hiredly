@@ -1,7 +1,8 @@
 import { SignJWT, jwtVerify } from "jose";
 
-export const SESSION_COOKIE = "ja_session";
+export const SESSION_COOKIE = "hl_session";
 const MAX_AGE_DAYS = 30;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function secret() {
   const s = process.env.APP_SECRET;
@@ -9,21 +10,24 @@ function secret() {
   return new TextEncoder().encode("session:" + s);
 }
 
-export async function createSessionToken(): Promise<string> {
-  return new SignJWT({ sub: "owner" })
+/** Signed session for one user (sub = users.id). */
+export async function createSessionToken(userId: string): Promise<string> {
+  if (!UUID.test(userId)) throw new Error("bad user id");
+  return new SignJWT({ sub: userId })
     .setProtectedHeader({ alg: "HS256" })
     .setIssuedAt()
     .setExpirationTime(`${MAX_AGE_DAYS}d`)
     .sign(secret());
 }
 
-export async function verifySessionToken(token: string | undefined): Promise<boolean> {
-  if (!token) return false;
+/** The user id in a valid session token, otherwise null. Runs in middleware (edge) and on the server. */
+export async function verifySessionToken(token: string | undefined): Promise<string | null> {
+  if (!token) return null;
   try {
     const { payload } = await jwtVerify(token, secret(), { algorithms: ["HS256"] });
-    return payload.sub === "owner";
+    return typeof payload.sub === "string" && UUID.test(payload.sub) ? payload.sub : null;
   } catch {
-    return false;
+    return null;
   }
 }
 

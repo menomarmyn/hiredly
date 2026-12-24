@@ -9,10 +9,11 @@ import { ActionButton } from "@/components/action-button";
 import { queueVacancy, dismissVacancy, updateVacancyText, archiveVacancy, restoreVacancy } from "@/app/actions";
 import { ARCHIVE_REASON_LABEL, type ArchiveReason } from "@/core/archive";
 import { ExternalLink, ArrowLeft, Check, AlertTriangle, Flame, ShieldAlert } from "lucide-react";
+import { userPage } from "@/lib/auth";
 
 const BREAKDOWN: Record<string, string> = { skills: "Навыки", title: "Должность", level: "Уровень", salary: "Зарплата", location: "Локация", format: "Формат", language: "Языки", experience: "Опыт", goals: "Цели", languages: "Языки" };
 
-export default async function VacancyPage({ params }: { params: Promise<{ id: string }> }) {
+async function VacancyPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound();
   const [v] = await db.select().from(schema.vacancies).where(eq(schema.vacancies.id, id));
@@ -103,3 +104,5 @@ function List({ title, items, tone, icon }: { title: string; items: string[]; to
     </div>
   );
 }
+
+export default userPage(VacancyPage);

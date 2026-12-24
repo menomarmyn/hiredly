@@ -9,10 +9,11 @@ import { workerAliveSince } from "@/lib/heartbeat";
 import { runSearchNow, setPaused, resolveErrors } from "./actions";
 import { ActionButton } from "@/components/action-button";
 import { fmtDate, plural } from "@/components/ui";
+import { userPage } from "@/lib/auth";
 
 const count = sql<number>`count(*)::int`;
 
-export default async function Dashboard() {
+async function Dashboard() {
   const s = await getSettings();
   const p = await getProfile();
   const sources = await ensureSources();
@@ -176,3 +177,5 @@ function Ridge() {
     </svg>
   );
 }
+
+export default userPage(Dashboard);

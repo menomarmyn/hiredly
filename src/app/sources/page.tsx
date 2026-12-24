@@ -10,10 +10,11 @@ import { userCountryCodes } from "@/core/geo";
 import { Sparkles, Check, Minus, Plug as PlugIcon } from "lucide-react";
 import { PageHeader, fmtDate } from "@/components/ui";
 import { ExternalLink } from "lucide-react";
+import { userPage } from "@/lib/auth";
 
 const STATUS: Record<string, string> = { ok: "работает", error: "ошибка" };
 
-export default async function SourcesPage() {
+async function SourcesPage() {
   const rows = await ensureSources();
   const s = await getSettings();
   const profile = await getProfile();
@@ -111,3 +112,5 @@ export default async function SourcesPage() {
     </div>
   );
 }
+
+export default userPage(SourcesPage);

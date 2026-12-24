@@ -7,10 +7,11 @@ import { PageHeader, ScoreTile, Empty, Meta, fmtDate, fmtSalary, FORMAT_LABEL, p
 import { SlidersHorizontal, Plus } from "lucide-react";
 import { MarkSeen } from "@/components/mark-seen";
 import { ARCHIVE_REASON_LABEL, type ArchiveReason } from "@/core/archive";
+import { userPage } from "@/lib/auth";
 
 type SP = Promise<Record<string, string | undefined>>;
 
-export default async function Vacancies({ searchParams }: { searchParams: SP }) {
+async function Vacancies({ searchParams }: { searchParams: SP }) {
   const sp = await searchParams;
   const s = await getSettings();
   const V = schema.vacancies;
@@ -84,3 +85,5 @@ export default async function Vacancies({ searchParams }: { searchParams: SP }) 
     </div>
   );
 }
+
+export default userPage(Vacancies);

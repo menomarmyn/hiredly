@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { SESSION_COOKIE, verifySessionToken } from "@/lib/session";
 
-const PUBLIC = [/^\/login$/, /^\/api\/auth\/login$/, /^\/api\/health$/, /^\/api\/cron$/, /^\/api\/ext\//, /^\/manifest\.webmanifest$/, /^\/sw\.js$/, /^\/icons\//, /^\/_next\//, /^\/favicon/];
+const PUBLIC = [/^\/login$/, /^\/api\/auth\/(code|verify|google|google\/callback)$/, /^\/api\/health$/, /^\/api\/cron$/, /^\/api\/ext\//, /^\/manifest\.webmanifest$/, /^\/sw\.js$/, /^\/icons\//, /^\/_next\//, /^\/favicon/];
 
 export async function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
@@ -14,8 +14,8 @@ export async function middleware(req: NextRequest) {
     const host = req.headers.get("x-forwarded-host") ?? req.headers.get("host");
     if (!origin || new URL(origin).host !== host) return NextResponse.json({ error: "bad origin" }, { status: 403 });
   }
-  const ok = await verifySessionToken(req.cookies.get(SESSION_COOKIE)?.value);
-  if (ok) return NextResponse.next();
+  const userId = await verifySessionToken(req.cookies.get(SESSION_COOKIE)?.value);
+  if (userId) return NextResponse.next();
   if (pathname.startsWith("/api/")) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   const url = req.nextUrl.clone(); url.pathname = "/login"; url.search = "";
   return NextResponse.redirect(url);

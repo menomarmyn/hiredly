@@ -39,7 +39,9 @@ export async function dispatch(name: string, data: Record<string, unknown> = {},
     return null;
   }
   const boss = await getBoss();
-  return boss.send(name, data, { retryLimit: 3, retryDelay: 60, retryBackoff: true, ...opts });
+  // Background jobs run in another process: carry the current user so the worker can run them as that user.
+  const { requireUserId } = await import("@/db");
+  return boss.send(name, { ...data, userId: requireUserId() }, { retryLimit: 3, retryDelay: 60, retryBackoff: true, ...opts });
 }
 
 /** @deprecated use dispatch */

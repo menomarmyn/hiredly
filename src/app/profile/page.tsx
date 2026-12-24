@@ -6,8 +6,9 @@ import { PageHeader, fmtDate } from "@/components/ui";
 import { ProfileForm } from "@/components/profile-form";
 import { ResumeUpload } from "@/components/resume-upload";
 import { suggestSkills, TITLE_CATALOG, CITY_CATALOG } from "@/core/skill-suggest";
+import { userPage } from "@/lib/auth";
 
-export default async function ProfilePage() {
+async function ProfilePage() {
   const p = await getProfile();
   const resumes = await db.select({ id: schema.resumes.id, kind: schema.resumes.kind, title: schema.resumes.title, createdAt: schema.resumes.createdAt, chars: schema.resumes.text })
     .from(schema.resumes).orderBy(desc(schema.resumes.createdAt)).limit(30);
@@ -47,3 +48,5 @@ export default async function ProfilePage() {
     </div>
   );
 }
+
+export default userPage(ProfilePage);

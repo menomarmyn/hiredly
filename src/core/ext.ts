@@ -14,7 +14,7 @@
  */
 import { createHash, randomBytes } from "node:crypto";
 import { and, eq, gte, inArray, isNull, lt, or, sql, desc } from "drizzle-orm";
-import { db, schema } from "@/db";
+import { db, schema, rootDb } from "@/db";
 import type { ApplicationStatus } from "@/db/schema";
 import { safeEqual } from "@/lib/crypto";
 import { getProfile, getSettings } from "./state";
@@ -82,9 +82,13 @@ export function autoApproves(c: Omit<QueueCandidate, "status" | "id">, rules: Au
   return orderExtCandidates([{ ...c, id: "x", status: "awaiting_approval" }], rules, desired).length === 1;
 }
 
-export async function extAuth(req: Request): Promise<boolean> {
-  const s = await getSettings();
-  return extAuthorized(req.headers.get("authorization"), s.extTokenHash);
+/** The user whose extension key is in "Authorization: Bearer <key>", or null. Keys are unique; only their hash is stored. */
+export async function extUser(req: Request): Promise<string | null> {
+  const m = /^Bearer\s+(\S{10,200})$/i.exec((req.headers.get("authorization") ?? "").trim());
+  if (!m) return null;
+  const hash = hashExtToken(m[1]);
+  const [u] = await rootDb().select({ id: schema.users.id, h: schema.users.extTokenHash }).from(schema.users).where(eq(schema.users.extTokenHash, hash));
+  return u && extAuthorized(`Bearer ${m[1]}`, u.h) ? u.id : null;
 }
 
 function startOfToday() { const d = new Date(); d.setHours(0, 0, 0, 0); return d; }

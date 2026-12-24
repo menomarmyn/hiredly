@@ -1,26 +1,33 @@
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it as vit } from "vitest";
 import { execSync } from "node:child_process";
 import { eq } from "drizzle-orm";
 
-const TEST_DB = process.env.TEST_DATABASE_URL ?? "postgres://jobagent:jobagent@localhost:5432/jobagent_test";
+const TEST_DB = process.env.TEST_DATABASE_URL ?? process.env.DATABASE_URL ?? "postgres://hiredly_app:app-pass-local@localhost:5432/hiredly_test";
 process.env.DATABASE_URL = TEST_DB;
 process.env.APP_SECRET ??= "y".repeat(40);
 delete process.env.ANTHROPIC_API_KEY;
 
-const { db, schema, getPool } = await import("@/db");
+const { db, rootDb, schema, getPool, withUser } = await import("@/db");
 const { upsertVacancy, scoreVacancy, importManual } = await import("@/core/pipeline");
 const { setStatus, submitApplication, createApplication } = await import("@/core/applications");
 const { getBoss } = await import("@/core/queue");
 const { withRunLock } = await import("@/core/agent-run");
 
+let uid = "";
+/** Every test runs signed in as the test account. */
+const it = (name: string, fn: () => Promise<unknown>) => vit(name, () => withUser(uid, async () => { await fn(); }));
+
 beforeAll(async () => {
   execSync("npx tsx scripts/migrate.mts", { env: { ...process.env, DATABASE_URL: TEST_DB }, stdio: "ignore" });
-  const pool = getPool();
-  await pool.query("truncate vacancies, vacancy_sources, applications, application_events, notifications, reminders, activity_log, search_runs cascade");
-  await pool.query(`update profile set skills = '{Python,SQL,Airflow}', desired_titles = '{"Data Analyst"}', cities = '{Алматы}', salary_min = null where id = 1`);
-  await pool.query(`update settings set auto_queue_min_score = 60, ai_enabled = false where id = 1`);
+  // A fresh account per run; deleting it at the end removes all its rows (on delete cascade).
+  [{ id: uid }] = await rootDb().insert(schema.users).values({ email: `it-${Date.now()}@test.kz` }).returning({ id: schema.users.id });
+  await withUser(uid, async () => {
+    await db.insert(schema.profile).values({ skills: ["Python", "SQL", "Airflow"], desiredTitles: ["Data Analyst"], cities: ["Алматы"] });
+    await db.insert(schema.settings).values({ autoQueueMinScore: 60, aiEnabled: false });
+  });
 });
 afterAll(async () => {
+  if (uid) await rootDb().delete(schema.users).where(eq(schema.users.id, uid));
   const boss = await getBoss(); await boss.stop({ graceful: false } as never).catch(() => undefined);
   await getPool().end();
 });
@@ -142,7 +149,7 @@ describe("browser extension queue (server rules)", () => {
 
   it("auto mode hands out unapproved product vacancies with a letter, product roles first, and the server cooldown", async () => {
     await getPool().query("truncate applications, application_events cascade");
-    await getPool().query(`update profile set desired_titles = '{"Product Manager"}' where id = 1`);
+    await db.update(schema.profile).set({ desiredTitles: ["Product Manager"] });
     await updateSettings({ applyMode: "auto", autoApplyMinScore: 0, extOnlyDesiredTitles: true, extMinDelayMin: 3, extMaxDelayMin: 7, dailyApplyLimit: 10, agentPaused: false });
     const mk = async (ext: string, title: string) => {
       const v = await upsertVacancy({ ...base, title, source: "hh", externalId: ext, url: `https://hh.kz/vacancy/${ext}` });
@@ -161,10 +168,10 @@ describe("browser extension queue (server rules)", () => {
   });
 
   it("accepts only the current key", async () => {
-    await updateSettings({ extTokenHash: hashExtToken("hl_secret") });
-    const s = (await db.select().from(schema.settings))[0];
-    expect(extAuthorized("Bearer hl_secret", s.extTokenHash)).toBe(true);
-    expect(extAuthorized("Bearer hl_wrong", s.extTokenHash)).toBe(false);
-    expect(extAuthorized(null, s.extTokenHash)).toBe(false);
+    await rootDb().update(schema.users).set({ extTokenHash: hashExtToken("hl_secret") }).where(eq(schema.users.id, uid));
+    const [u] = await rootDb().select().from(schema.users).where(eq(schema.users.id, uid));
+    expect(extAuthorized("Bearer hl_secret", u.extTokenHash)).toBe(true);
+    expect(extAuthorized("Bearer hl_wrong", u.extTokenHash)).toBe(false);
+    expect(extAuthorized(null, u.extTokenHash)).toBe(false);
   });
 });

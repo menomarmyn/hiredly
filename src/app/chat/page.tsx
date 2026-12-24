@@ -3,10 +3,11 @@ import { db, schema } from "@/db";
 import { PageHeader } from "@/components/ui";
 import { ChatBox, ClearChatButton, type UiMessage } from "@/components/chat-box";
 import { dbAiBlocked } from "@/agent/chat-db";
+import { userPage } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
 
-export default async function ChatPage() {
+async function ChatPage() {
   const rows = await db.select().from(schema.chatMessages).orderBy(asc(schema.chatMessages.id)).limit(200);
   const blocked = await dbAiBlocked();
   const initial: UiMessage[] = rows.map((r) => ({ id: String(r.id), role: r.role === "user" ? "user" : "assistant", content: r.content, trace: r.trace, stopReason: r.stopReason }));
@@ -17,3 +18,5 @@ export default async function ChatPage() {
     </div>
   );
 }
+
+export default userPage(ChatPage);

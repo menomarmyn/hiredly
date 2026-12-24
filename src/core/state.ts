@@ -1,23 +1,23 @@
-import { eq } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { decrypt, encrypt } from "@/lib/crypto";
 import { ADAPTERS } from "@/sources/registry";
 
 export async function getProfile() {
-  await db.insert(schema.profile).values({ id: 1 }).onConflictDoNothing();
-  const [p] = await db.select().from(schema.profile).where(eq(schema.profile.id, 1));
+  // Row-level security limits both statements to the current user's row (user_id comes from the connection).
+  await db.insert(schema.profile).values({}).onConflictDoNothing();
+  const [p] = await db.select().from(schema.profile);
   return p;
 }
 
 export async function getSettings() {
-  await db.insert(schema.settings).values({ id: 1 }).onConflictDoNothing();
-  const [s] = await db.select().from(schema.settings).where(eq(schema.settings.id, 1));
+  await db.insert(schema.settings).values({}).onConflictDoNothing();
+  const [s] = await db.select().from(schema.settings);
   return s;
 }
 
 export async function updateSettings(patch: Partial<typeof schema.settings.$inferInsert>) {
   await getSettings();
-  await db.update(schema.settings).set({ ...patch, updatedAt: new Date() }).where(eq(schema.settings.id, 1));
+  await db.update(schema.settings).set({ ...patch, updatedAt: new Date() });
 }
 
 export async function ensureSources() {
