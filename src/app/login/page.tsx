@@ -118,6 +118,7 @@ export default function Login() {
             <button type="button" className="hl-pill hl-pill-big" onClick={reveal}>Начать бесплатно</button>
           )}
           {err && <p className="hl-err" role="alert">{err}</p>}
+          {open && <p className="hl-legal">Продолжая, вы принимаете <a href="/terms">условия</a> и <a href="/privacy">политику конфиденциальности</a>.</p>}
         </div>
         <div className="hl-note hl-note-b" aria-hidden="true">без ручного<br />поиска</div>
         <svg className="hl-arrow-b" viewBox="0 0 80 60" aria-hidden="true"><path d="M8 8 C 20 40, 40 50, 70 48 M70 48 l -14 -8 M70 48 l -14 8" /></svg>

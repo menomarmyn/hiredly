@@ -134,6 +134,7 @@ body { font-family: var(--font-sans); font-size: 15px; line-height: 1.5; -webkit
 .hl-hint { margin: 0; font-size: 13px; color: #4A5A4C; text-align: center; }
 .hl-link { background: none; border: 0; padding: 0; color: #08482D; font: inherit; font-weight: 600; text-decoration: underline; cursor: pointer; }
 .hl-auth ~ .hl-err { white-space: normal; text-align: center; width: 100%; }
+.hl-legal { margin: 10px 0 0; font-size: 12px; color: #4A5A4C; text-align: center; } .hl-legal a { text-decoration: underline; }
 .hl-err { position: absolute; top: 100%; margin: 8px 0 0; white-space: nowrap; color: #C23B2F; font-size: 14px; font-weight: 500; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 @keyframes hl-drop { from { transform: translateY(-20px); opacity: 0; } }
