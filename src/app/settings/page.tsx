@@ -1,0 +1,63 @@
+import { getProfile, getSettings } from "@/core/state";
+import { aiConfigured, aiProvider, monthSpendUsd, modelFast, modelSmart } from "@/core/ai";
+import { pushConfigured } from "@/core/notify";
+import { saveSettings } from "@/app/actions";
+import { PageHeader } from "@/components/ui";
+import { PushSetup } from "@/components/push-setup";
+import { LogoutButton } from "@/components/logout";
+import { AutoApplyCard } from "@/components/auto-apply-card";
+import { headers } from "next/headers";
+import { extSubmittedToday } from "@/core/ext";
+import Link from "next/link";
+import { User, Plug, Bell, ChevronRight } from "lucide-react";
+
+const CATS: [string, string][] = [["match", "Подходящие вакансии"], ["approval", "Заявки на одобрение"], ["submitted", "Отправленные заявки"], ["reply", "Ответы работодателей"], ["interview", "Собеседования"], ["manual", "Нужно ручное действие"], ["integration", "Сбои интеграций"], ["error", "Критические ошибки"], ["reminder", "Напоминания"]];
+
+export default async function SettingsPage() {
+  const s = await getSettings();
+  const spend = await monthSpendUsd();
+  const h = await headers();
+  const appUrl = `${h.get("x-forwarded-proto") ?? "https"}://${h.get("x-forwarded-host") ?? h.get("host") ?? "localhost:3000"}`;
+  const extToday = await extSubmittedToday();
+  const profile = await getProfile();
+  const N = ({ name, label, v, hint }: { name: string; label: string; v: number | string | null; hint?: string }) => (
+    <div><label className="label">{label}</label><input name={name} defaultValue={v ?? ""} className="input" inputMode="numeric" />{hint && <p className="mt-1 text-xs text-muted">{hint}</p>}</div>
+  );
+  return (
+    <div className="space-y-4">
+      <PageHeader title="Настройки" note="под тебя" actions={<LogoutButton />} />
+      <nav className="card overflow-hidden !p-0 md:hidden">
+        {[["/profile", "Профиль и резюме", User], ["/sources", "Источники вакансий", Plug], ["/activity", "События и аналитика", Bell]].map(([href, label, Icon]) => {
+          const I = Icon as typeof User;
+          return <Link key={href as string} href={href as string} className="flex items-center gap-3 border-b border-line px-4 py-3.5 text-[15px] font-medium last:border-0 active:bg-sunken"><span className="grid h-9 w-9 place-items-center rounded-full bg-mint text-forest"><I size={18} /></span>{label as string}<ChevronRight size={18} className="ml-auto text-muted" /></Link>;
+        })}
+      </nav>
+      <AutoApplyCard s={s} extToday={extToday} desired={profile.desiredTitles} hasKey={!!s.extTokenHash} appUrl={appUrl} />
+      <form action={saveSettings} className="space-y-4">
+
+        <div className="card grid gap-3 sm:grid-cols-3">
+          <div className="h2 sm:col-span-3">Поиск и оценка</div>
+          <N name="searchIntervalMinutes" label="Интервал поиска, мин" v={s.searchIntervalMinutes} hint="15–1440. Для источников с лимитами (Remotive) действует их собственный минимум." />
+          <N name="autoQueueMinScore" label="Мин. балл для очереди откликов" v={s.autoQueueMinScore} />
+          <N name="highMatchScore" label="«Высокое совпадение» от" v={s.highMatchScore} />
+          <div><label className="label">Часовой пояс</label><input name="timezone" defaultValue={s.timezone} className="input" /></div>
+        </div>
+
+        <div className="card space-y-3">
+          <div className="h2">AI</div>
+          <p className="text-sm">{aiConfigured() ? <>Подключён: <b>{aiProvider()}</b>. Модели: <code>{modelFast()}</code> (оценка), <code>{modelSmart()}</code> (письма). Потрачено в этом месяце: <b>${spend.toFixed(3)}</b>.</> : <span className="text-warn">AI-ключ не задан (ANTHROPIC_API_KEY, OPENAI_API_KEY или OPENROUTER_API_KEY) — работает бесплатная базовая оценка и шаблонные письма.</span>}</p>
+          <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="aiEnabled" defaultChecked={s.aiEnabled} />Использовать AI</label>
+          <div className="max-w-xs"><N name="aiMonthlyBudgetUsd" label="Месячный бюджет AI, $" v={s.aiMonthlyBudgetUsd} hint="При достижении AI-запросы останавливаются." /></div>
+        </div>
+
+        <div className="card space-y-3">
+          <div className="h2">Уведомления</div>
+          <div className="grid gap-2 text-sm sm:grid-cols-3">{CATS.map(([v, l]) => <label key={v} className="flex items-center gap-2"><input type="checkbox" name="notifyCategories" value={v} defaultChecked={s.notifyCategories.includes(v)} />{l}</label>)}</div>
+          <div className="grid max-w-md grid-cols-2 gap-3"><N name="quietHoursStart" label="Тихие часы: с (0–23)" v={s.quietHoursStart} /><N name="quietHoursEnd" label="до (0–23)" v={s.quietHoursEnd} /></div>
+        </div>
+        <button className="btn-primary">Сохранить настройки</button>
+      </form>
+      <PushSetup publicKey={process.env.VAPID_PUBLIC_KEY ?? ""} configured={pushConfigured()} />
+    </div>
+  );
+}
