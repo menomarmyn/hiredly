@@ -10,10 +10,19 @@ const g = globalThis as unknown as { __pool?: Pool; __db?: Db; __als?: AsyncLoca
 
 export function getPool(): Pool {
   if (!g.__pool) {
-    const url = cleanDatabaseUrl(process.env.DATABASE_URL);
+    // A direct connection, not a transaction pooler (Neon: *_UNPOOLED): the current user is kept as
+    // session state on the connection, which a pooler could hand to another server connection mid-request.
+    const url = cleanDatabaseUrl(process.env.DATABASE_URL_UNPOOLED || process.env.DATABASE_URL);
     if (!url) throw new Error("DATABASE_URL is not set");
-    // Strip params node-postgres doesn't understand (e.g. Neon's channel_binding) to avoid surprises.
-    g.__pool = new Pool({ connectionString: url, max: Number(process.env.DB_POOL_MAX ?? 5), connectionTimeoutMillis: 15000 });
+    const pool = new Pool({ connectionString: url, max: Number(process.env.DB_POOL_MAX ?? 5), connectionTimeoutMillis: 15000 });
+    // Work as the role without BYPASSRLS (migration 0002), so row-level security applies to every query.
+    const role = process.env.DB_APP_ROLE ?? "hiredly_rls";
+    if (role !== "none") {
+      pool.on("connect", (c) => {
+        c.query(`set role "${role.replace(/"/g, "")}"`).catch((e: Error) => console.error(`set role ${role} failed:`, e.message));
+      });
+    }
+    g.__pool = pool;
   }
   return g.__pool;
 }
@@ -62,7 +71,10 @@ export async function withUser<T>(userId: string, fn: () => Promise<T>): Promise
   const store: Store = { db: drizzle(client, { schema }), userId, closed: false };
   let broken: Error | undefined;
   try {
-    await client.query("select set_config('app.user_id', $1, false)", [userId]);
+    // Role and user together: if switching to the safe role fails, the request fails instead of bypassing RLS.
+    const role = process.env.DB_APP_ROLE ?? "hiredly_rls";
+    if (role === "none") await client.query("select set_config('app.user_id', $1, false)", [userId]);
+    else await client.query("select set_config('role', $2, false), set_config('app.user_id', $1, false)", [userId, role]);
     return await als.run(store, fn);
   } finally {
     store.closed = true;

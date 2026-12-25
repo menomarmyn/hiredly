@@ -12,7 +12,6 @@ import { archiveStaleVacancies } from "./archive";
  */
 export async function withRunLock<T>(name: string, ttlSec: number, fn: () => Promise<T>): Promise<{ ran: true; value: T } | { ran: false }> {
   const pool = getPool();
-  await pool.query("create table if not exists run_lock (name text primary key, until timestamptz not null)");
   const r = await pool.query(
     `insert into run_lock (name, until) values ($1, now() + make_interval(secs => $2))
      on conflict (name) do update set until = excluded.until where run_lock.until < now() returning name`,

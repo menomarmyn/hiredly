@@ -112,7 +112,7 @@ describe("browser extension queue (server rules)", () => {
   }
 
   it("hands out only approved hh/LinkedIn applications, respects pause and the daily limit", async () => {
-    await getPool().query("truncate applications, application_events cascade");
+    await db.delete(schema.applicationEvents); await db.delete(schema.applications);
     await updateSettings({ agentPaused: false, dailyApplyLimit: 1 });
     const a = await approvedApp("7001");
     const { app: { id: waiting } } = await createApplication((await upsertVacancy({ ...base, title: "Not approved", source: "hh", externalId: "7002", url: "https://hh.kz/vacancy/7002" })).id);
@@ -137,7 +137,7 @@ describe("browser extension queue (server rules)", () => {
   });
 
   it("needs_manual stops further tries; failed is retried once, then becomes manual", async () => {
-    await getPool().query("truncate applications, application_events cascade");
+    await db.delete(schema.applicationEvents); await db.delete(schema.applications);
     const m = await approvedApp("7101");
     const f = await approvedApp("7102", "linkedin");
     await extReport(m, "needs_manual", "hh", "тест работодателя");
@@ -148,7 +148,7 @@ describe("browser extension queue (server rules)", () => {
   });
 
   it("auto mode hands out unapproved product vacancies with a letter, product roles first, and the server cooldown", async () => {
-    await getPool().query("truncate applications, application_events cascade");
+    await db.delete(schema.applicationEvents); await db.delete(schema.applications);
     await db.update(schema.profile).set({ desiredTitles: ["Product Manager"] });
     await updateSettings({ applyMode: "auto", autoApplyMinScore: 0, extOnlyDesiredTitles: true, extMinDelayMin: 3, extMaxDelayMin: 7, dailyApplyLimit: 10, agentPaused: false });
     const mk = async (ext: string, title: string) => {
